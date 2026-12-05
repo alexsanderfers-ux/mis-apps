@@ -44,6 +44,12 @@ input[type=range]{width:150px;accent-color:var(--accent)}
 .agal{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}.agal figure{margin:0;background:#fff;border-radius:12px;padding:6px;box-shadow:inset 0 0 0 2px var(--line)}
 .agal img{width:100%;border-radius:8px;display:block}.agal figcaption{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:.9rem;padding:6px 2px 0;flex-wrap:wrap}
 .agal button{border:0;background:var(--bg);border-radius:8px;padding:6px 8px;font-size:.9rem;cursor:pointer;font-family:inherit;font-weight:700;color:var(--ink)}
+.pov{position:fixed;inset:0;background:rgba(20,30,30,.55);display:flex;align-items:center;justify-content:center;z-index:60;padding:16px}
+.pinbox{background:var(--surface);border-radius:20px;padding:20px;width:min(360px,100%);text-align:center}.pinbox h2{margin:.2em 0}
+.pinv{font-size:2rem;letter-spacing:.4em;min-height:2.4rem}
+.pinpad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.pinpad button{border:0;background:var(--bg);border-radius:12px;padding:16px;font-size:1.4rem;font-weight:700;cursor:pointer;font-family:inherit;color:var(--ink)}
+.gear{border:0;background:none;font-size:1.7rem;cursor:pointer;color:var(--muted);padding:4px 8px}.abox{background:var(--surface);border-radius:16px;padding:14px;box-shadow:inset 0 0 0 2px var(--line)}
 .msg{text-align:center;font-size:1.3rem;margin-top:40px;color:var(--muted)}
 @media (max-width:760px){.studio{grid-template-columns:1fr}.tools{grid-template-columns:repeat(auto-fill,62px);max-height:none}.sep{display:none}.tb.wide{grid-column:auto}}
 </style></head><body><main id="app"><div style="max-width:640px;margin:40px auto;padding:20px;font:20px/1.4 sans-serif;text-align:center;background:#fff;border-radius:16px;border:3px solid #E5B42A"><b>Cargando…</b><br><br>Si este mensaje no cambia en unos segundos, el archivo se abrió con un visor que no ejecuta la aplicación.<br><br><b>Ábrelo con Samsung Internet o con Chrome:</b> en Mis archivos, mantén presionado el archivo → ⋮ → <b>Abrir con</b> → Samsung Internet.</div></main>
@@ -146,20 +152,20 @@ const STAMPS=['⭐','❤️','🌸','🦋','🐱','🐶','🌈','☀️','🍓',
 let st={tool:'pincel',col:'#D93A33',colName:'rojo',size:14,fill:false,sym:'no',stamp:'⭐',page:'libre',undo:[],redo:[],cv:null,hue:0,bg:null};
 let screen='home';
 /* almacenamiento */
-const DBN='miscolores',ST='kv';let D={drawings:[]};let db=null;
+const DBN='miscolores',ST='kv';let D={drawings:[],settings:{pin:'1234',voice:true}};let db=null;
 const withTimeout=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
 function openDB(){return new Promise(res=>{try{const r=indexedDB.open(DBN,1);r.onupgradeneeded=()=>r.result.createObjectStore(ST);r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>res();r.onblocked=()=>res()}catch(e){res()}})}
 async function load(){await withTimeout(openDB(),1500);let v=null;if(db){try{v=await withTimeout(new Promise(r=>{const t=db.transaction(ST).objectStore(ST).get('data');t.onsuccess=()=>r(t.result);t.onerror=()=>r(null)}),1500)}catch(e){}}
- if(!v){try{v=JSON.parse(localStorage.getItem(DBN)||'null')}catch(e){}}if(v&&v.drawings)D=v}
+ if(!v){try{v=JSON.parse(localStorage.getItem(DBN)||'null')}catch(e){}}if(v&&v.drawings){D=v;D.settings=Object.assign({pin:'1234',voice:true},D.settings||{})}}
 function save(){try{if(db){db.transaction(ST,'readwrite').objectStore(ST).put(D,'data');return}}catch(e){}try{localStorage.setItem(DBN,JSON.stringify(D))}catch(e){}}
 /* voz */
 let voice=null;function pickVoice(){try{const v=speechSynthesis.getVoices();voice=v.find(x=>/^es/i.test(x.lang))||null}catch(e){}}
 try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
-function speak(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';if(voice)u.voice=voice;u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
+function speak(t){if(D.settings&&D.settings.voice===false)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';if(voice)u.voice=voice;u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
 function fs(){try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}}
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fmt=d=>d.split('-').reverse().join('/');
-function topb(t,extra=''){return `<div class="top">${screen!=='home'?'<button class="btn" data-go="home">🏠 Inicio</button>':''}<h1>${t}</h1>${extra}<button class="btn" id="fsb">⛶ Pantalla completa</button></div>`}
+function topb(t,extra=''){return `<div class="top">${screen!=='home'?'<button class="btn" data-go="home">🏠 Inicio</button>':''}<h1>${t}</h1>${extra}<button class="btn" id="fsb">⛶ Pantalla completa</button><button class="gear" id="gear" title="Modo adulto">⚙</button></div>`}
 /* ---------- lienzo ---------- */
 function ensureCanvas(){if(!st.cv){st.cv=document.createElement('canvas');st.cv.width=W;st.cv.height=H;st.cv.id='cv';newPage('libre',true)}}
 function newPage(k,silent){st.page=k;const x=st.cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);if(k!=='libre'){x.save();x.scale(K,K);outline(x,k,9);x.restore()}st.undo=[];st.redo=[];if(!silent&&k!=='libre'&&['pincel','lapiz','crayon','spray','arcoiris','borrador'].includes(st.tool))st.tool='balde'}
@@ -239,17 +245,35 @@ function openLaminas(){document.body.insertAdjacentHTML('beforeend',`<div class=
  $('#lmx').onclick=()=>$('#lm').remove()}
 /* ---------- galería ---------- */
 function galHTML(){if(!D.drawings.length)return topb('Mis dibujos')+'<p class="msg">Todavía no hay dibujos guardados.</p>';
- return topb('Mis dibujos')+`<div class="agal">${D.drawings.map((x,i)=>({x,i})).reverse().map(({x,i})=>`<figure><img src="${x.img}" alt="Dibujo"><figcaption>${fmt(x.date)}<span><button data-cont="${i}">🖌️ Seguir</button> <button data-dl="${i}">⬇</button> <button data-del="${i}">🗑️</button></span></figcaption></figure>`).join('')}</div>`}
+ return topb('Mis dibujos')+`<div class="agal">${D.drawings.map((x,i)=>({x,i})).reverse().map(({x,i})=>`<figure><img src="${x.img}" alt="Dibujo"><figcaption>${fmt(x.date)}<span><button data-cont="${i}">🖌️ Seguir</button></span></figcaption></figure>`).join('')}</div>`}
 function bindGal(){document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(b.dataset.ok){D.drawings.splice(+b.dataset.del,1);save();render()}else{b.dataset.ok=1;b.textContent='¿Borrar? ✔'}});
  document.querySelectorAll('[data-dl]').forEach(b=>b.onclick=()=>{const a=document.createElement('a');a.href=D.drawings[+b.dataset.dl].img;a.download='dibujo_'+D.drawings[+b.dataset.dl].date+'.jpg';document.body.appendChild(a);a.click();a.remove()});
  document.querySelectorAll('[data-cont]').forEach(b=>b.onclick=()=>{ensureCanvas();const im=new Image();im.onload=()=>{const x=st.cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.drawImage(im,0,0,W,H);st.undo=[];st.redo=[];go('pintar')};im.src=D.drawings[+b.dataset.cont].img})}
+function askPin(){if($('#pinm'))return;let v='';document.body.insertAdjacentHTML('beforeend',`<div class="pov" id="pinm"><div class="pinbox"><h2>Modo adulto</h2><div id="pinv" class="pinv">····</div><div class="pinpad">${[1,2,3,4,5,6,7,8,9,'✕',0,'OK'].map(k=>`<button data-k="${k}">${k}</button>`).join('')}</div></div></div>`);
+ document.querySelectorAll('#pinm [data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(k==='✕'){$('#pinm').remove();return}if(k==='OK'){if(v===String(D.settings.pin)){$('#pinm').remove();openAdult()}else{v='';$('#pinv').textContent='✗'}return}if(v.length<6){v+=k;$('#pinv').textContent='•'.repeat(v.length)}})}
+function openAdult(){screen='admin';render()}
+let aTab='dibujos';
+function adminHTML(){return `<div class="top"><h1>Modo adulto</h1><button class="btn main" id="exitA">Salir del modo adulto</button></div>
+ <div class="cats">${[['dibujos','Dibujos guardados'],['ajustes','Ajustes']].map(([k,l])=>`<button class="opt${aTab===k?' sel':''}" data-atab="${k}">${l}</button>`).join('')}</div><div class="abox" id="abody"></div>`}
+function aDibujos(B){B.innerHTML=`<h2>Dibujos guardados (${D.drawings.length})</h2><p class="lab">Solo un adulto puede borrar dibujos. Ella puede verlos y seguir pintándolos en "Mis dibujos".</p>
+ ${D.drawings.length?`<div class="agal">${D.drawings.map((x,i)=>({x,i})).reverse().map(({x,i})=>`<figure><img src="${x.img}" alt=""><figcaption>${fmt(x.date)}<span><button data-dl="${i}">⬇</button> <button data-del="${i}">🗑️</button></span></figcaption></figure>`).join('')}</div>
+ <div style="margin-top:14px"><button class="btn" id="delAll">🗑️ Borrar todos los dibujos</button></div>`:'<p class="msg">No hay dibujos guardados.</p>'}`;
+ B.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(b.dataset.ok){D.drawings.splice(+b.dataset.del,1);save();aDibujos(B)}else{b.dataset.ok=1;b.textContent='¿Borrar? ✔'}});
+ B.querySelectorAll('[data-dl]').forEach(b=>b.onclick=()=>{const d=D.drawings[+b.dataset.dl];const a=document.createElement('a');a.href=d.img;a.download='dibujo_'+d.date+'.jpg';document.body.appendChild(a);a.click();a.remove()});
+ const da=$('#delAll');if(da)da.onclick=()=>{if(da.dataset.ok){D.drawings=[];save();aDibujos(B)}else{da.dataset.ok=1;da.textContent='¿Seguro? Se borran todos. Toca otra vez'}}}
+function aAjustes(B){B.innerHTML=`<h2>Ajustes</h2><label class="opt" style="display:inline-flex;gap:8px;align-items:center"><input type="checkbox" id="sV" ${D.settings.voice!==false?'checked':''}> Voz activada (dice los colores y las herramientas)</label>
+ <p class="lab" style="margin-top:16px">PIN del modo adulto (4 a 6 números)</p><input id="sPin" inputmode="numeric" maxlength="6" value="${D.settings.pin}" style="font-size:1.3rem;padding:8px;border-radius:10px;border:2px solid var(--line);width:160px"> <button class="btn" id="sPinB">Guardar PIN</button> <span class="lab" id="sPinM"></span>`;
+ $('#sV').onchange=e=>{D.settings.voice=e.target.checked;save()};
+ $('#sPinB').onclick=()=>{const v=$('#sPin').value.trim();if(/^\d{4,6}$/.test(v)){D.settings.pin=v;save();$('#sPinM').textContent='Guardado ✓'}else $('#sPinM').textContent='Debe tener de 4 a 6 números'}}
 /* ---------- render ---------- */
 function go(s){screen=s;render()}
 function render(){const a=$('#app');
  if(screen==='home')a.innerHTML=topb('Mis Colores')+`<div class="home"><button class="big" data-go="pintar" data-say="Pintar"><span>🎨</span>Pintar</button><button class="big" data-go="lam" data-say="Láminas"><span>🖼️</span>Láminas para pintar</button><button class="big" data-go="galeria" data-say="Mis dibujos"><span>📒</span>Mis dibujos</button></div>`;
  if(screen==='pintar'){a.innerHTML=pintarHTML();bindPintar()}
  if(screen==='galeria'){a.innerHTML=galHTML();bindGal()}
+ if(screen==='admin'){a.innerHTML=adminHTML();({dibujos:aDibujos,ajustes:aAjustes})[aTab]($('#abody'));a.querySelectorAll('[data-atab]').forEach(b=>b.onclick=()=>{aTab=b.dataset.atab;render()});$('#exitA').onclick=()=>go('home');return}
  a.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.say)speak(b.dataset.say);if(b.dataset.go==='lam'){go('pintar');openLaminas()}else go(b.dataset.go)});
- $('#fsb').onclick=fs}
+ $('#fsb').onclick=fs;
+ const g=$('#gear');if(g){let taps=0,tt=null,lp=null;g.onclick=()=>{taps++;clearTimeout(tt);tt=setTimeout(()=>taps=0,2000);if(taps>=3){taps=0;askPin()}};g.onpointerdown=()=>{lp=setTimeout(()=>{taps=0;askPin()},1200)};g.onpointerup=g.onpointerleave=()=>clearTimeout(lp)}}
 render();load().then(()=>{if(screen==='galeria')render()});
 </script><script>if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js')}</script></body></html>

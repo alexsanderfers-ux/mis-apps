@@ -90,6 +90,12 @@ table{border-collapse:collapse;width:100%;font-size:.95rem}th,td{border-bottom:1
 .wd{border:0;border-radius:14px;background:var(--surface);box-shadow:inset 0 0 0 2px var(--line);padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-family:inherit;color:var(--ink);cursor:pointer;min-height:96px}
 .wd small{font-size:.8rem;font-weight:700;color:var(--accent);min-height:1em}.wd b{font-size:1.2rem;text-transform:capitalize}.wd span{font-size:1.6rem;font-weight:700}
 .wd.today{box-shadow:inset 0 0 0 5px var(--accent);background:#E6F3F3}.wd.past{opacity:.55}
+.pov{position:fixed;inset:0;background:rgba(20,30,30,.55);display:flex;align-items:center;justify-content:center;z-index:60;padding:16px}
+.pinbox{background:var(--surface);border-radius:20px;padding:20px;width:min(360px,100%);text-align:center}.pinbox h2{margin:.2em 0}
+.pinv{font-size:2rem;letter-spacing:.4em;min-height:2.4rem}
+.pinpad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.pinpad button{border:0;background:var(--bg);border-radius:12px;padding:16px;font-size:1.4rem;font-weight:700;cursor:pointer;font-family:inherit;color:var(--ink)}
+.nx small{display:block;font-size:.72rem;font-weight:700;max-width:66px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.pnow{cursor:pointer}.pnow em{font-size:.85rem;font-weight:400;font-style:normal;opacity:.9}
 .msg{text-align:center;font-size:1.3rem;margin-top:40px;color:var(--muted)}
 </style></head><body><main id="app"><div style="max-width:640px;margin:40px auto;padding:20px;font:20px/1.4 sans-serif;text-align:center;background:#fff;border-radius:16px;border:3px solid #E5B42A"><b>Cargando…</b><br><br>Si este mensaje no cambia en unos segundos, el archivo se abrió con un visor que no ejecuta la aplicación.<br><br><b>Ábrelo con Samsung Internet o con Chrome:</b> en Mis archivos, mantén presionado el archivo → ⋮ → <b>Abrir con</b> → Samsung Internet.</div></main><canvas id="confetti"></canvas>
 <script>
@@ -123,6 +129,8 @@ function NEWR(){return[
 const WHEN0={'Lavarme los dientes':['manana','noche'],'Lavarme las manos':['manana','tarde','noche'],'Ir al baño':['manana','tarde','noche'],'Vestirme':['manana'],'Ducharme':['manana'],'Guardar mis juguetes':['tarde'],'Hacer mi cama':['manana']};
 function migrate(){if((D.version||1)<2){D.routines.forEach(r=>{if(!r.when)r.when=WHEN0[r.title]||[]});const have=new Set(D.routines.map(r=>r.title));NEWR().forEach(r=>{if(!have.has(r.title))D.routines.push(r)});D.version=2;save()}}
 const PARTS_DAY=[['manana','En la mañana','manana_parte_del_dia','#F7CB2D'],['tarde','En la tarde','tarde','#F08A24'],['noche','En la noche','noche','#2F4A8A']];
+function nowPart4(){const h=new Date().getHours();return h<5?'madrugada':h<12?'manana':h<19?'tarde':'noche'}
+const P4={madrugada:['de madrugada','noche','#1B2A4A'],manana:['de día, en la mañana','manana_parte_del_dia','#F7CB2D'],tarde:['de tarde','tarde','#F08A24'],noche:['de noche','noche','#2F4A8A']};
 function nowPart(){const h=new Date().getHours();return h<5?'noche':h<12?'manana':h<19?'tarde':'noche'}
 
 let D=defaults();D.routines.forEach(r=>{if(!r.when)r.when=WHEN0[r.title]||[]});let screen='home',cur={rid:null,i:0,run:null},adminOpen=false,adminTab='rutinas',editId=null;
@@ -163,41 +171,43 @@ function confetti(){const c=$('#confetti'),x=c.getContext('2d');c.width=innerWid
  const P=Array.from({length:110},()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height*.5,v:2+Math.random()*4,s:6+Math.random()*8,c:cols[Math.random()*6|0],r:Math.random()*6}));let n=0;
  (function f(){x.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.y+=p.v;p.r+=.1;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()});if(++n<160)requestAnimationFrame(f);else x.clearRect(0,0,c.width,c.height)})()}
 /* ---------- Mi día (partes del día) ---------- */
-function diaHTML(){const np=nowPart();return topbar('Mi día')+`<p class="nowp">Ahora es <b>${{manana:'de mañana',tarde:'de tarde',noche:'de noche'}[np]}</b> <button class="btn small" id="sayNow">🔊</button></p><div class="days">${PARTS_DAY.map(([k,l,p,c])=>`<div class="dcol ${k===np?'now':''}" style="--dc:${c}"><button class="dhead" data-part="${k}"><img src="${PICTOS[p]}" alt="">${l}</button>
+function diaHTML(){const np=nowPart();return topbar('Mi día')+`<p class="nowp">Ahora es <b>${P4[nowPart4()][0]}</b> <button class="btn small" id="sayNow">🔊</button></p><div class="days">${PARTS_DAY.map(([k,l,p,c])=>`<div class="dcol ${k===np?'now':''}" style="--dc:${c}"><button class="dhead" data-part="${k}"><img src="${PICTOS[p]}" alt="">${l}</button>
  ${D.routines.filter(r=>(r.when||[]).includes(k)).map(r=>`<button class="dr" data-r="${r.id}"><img src="${src(r.pic)}" alt=""><span>${esc(r.title)}</span></button>`).join('')||'<p class="hint">Sin rutinas</p>'}</div>`).join('')}</div>`}
 /* ---------- Mi tiempo (fecha) ---------- */
 const DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const dayOff=n=>{const d=new Date();d.setDate(d.getDate()+n);return d};
 const fechaTxt=d=>DIAS[d.getDay()]+' '+d.getDate()+' de '+MESES[d.getMonth()];
 function tiempoTxt(w){const h=dayOff(0),np=nowPart();if(w==='ayer')return 'Ayer fue '+fechaTxt(dayOff(-1))+'.';if(w==='manana')return 'Mañana será '+fechaTxt(dayOff(1))+'.';
- return 'Hoy es '+fechaTxt(h)+' de '+h.getFullYear()+'. Ahora es '+{manana:'de mañana',tarde:'de tarde',noche:'de noche'}[np]+'.'}
+ return 'Hoy es '+fechaTxt(h)+' de '+h.getFullYear()+'. Ahora es '+P4[nowPart4()][0]+'.'}
 function tiempoHTML(){const h=dayOff(0),np=nowPart();const mon=dayOff(-((h.getDay()+6)%7));
  const wk=Array.from({length:7},(_,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);return d});
  return topbar('¿Qué día es hoy?')+`<div class="hoyc"><div class="hoyday" id="sayHoy"><small>Hoy es</small><b>${DIAS[h.getDay()]}</b><span>${h.getDate()} de ${MESES[h.getMonth()]} de ${h.getFullYear()}</span><em>🔊 tocar para escuchar</em></div>
- <div class="pnow" style="--dc:${PARTS_DAY.find(x=>x[0]===np)[3]}"><img src="${PICTOS[PARTS_DAY.find(x=>x[0]===np)[2]]}" alt="">Ahora es ${{manana:'de mañana',tarde:'de tarde',noche:'de noche'}[np]}</div></div>
+ <div class="pnow" id="sayPart" style="--dc:${P4[nowPart4()][2]}"><img src="${PICTOS[P4[nowPart4()][1]]}" alt="">Ahora es ${P4[nowPart4()][0]}<em>🔊 tocar</em></div></div>
  <div class="week">${wk.map(d=>{const t=d.toDateString()===h.toDateString(),y=d.toDateString()===dayOff(-1).toDateString(),m=d.toDateString()===dayOff(1).toDateString();return `<button class="wd ${t?'today':''} ${d<h&&!t?'past':''}" data-wd="${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}${t?', hoy':y?', ayer':m?', mañana':''}"><small>${t?'HOY':y?'ayer':m?'mañana':''}</small><b>${DIAS[d.getDay()].slice(0,3)}</b><span>${d.getDate()}</span></button>`}).join('')}</div>
  <div class="row" style="margin-top:16px"><button class="btn big2" data-tt="ayer">⏪ Ayer</button><button class="btn big2 main" data-tt="hoy">⭐ Hoy</button><button class="btn big2" data-tt="manana">⏩ Mañana</button></div>`}
 /* ---------- Reloj para esperar ---------- */
 let tmr={total:120,left:0,run:false,int:null,next:'p:musica'};
-const NEXTS=['musica','pintar','jugar','lego','squishy','tablet','e_pelota','merienda','pasear','abrazar'];
+const NEXTS0=['musica','pintar','jugar','lego','squishy','tablet','e_pelota','merienda','pasear','abrazar'].map(k=>({pic:'p:'+k,label:''}));
+function rewardsList(){return D.rewards||(D.rewards=NEXTS0.map(x=>Object.assign({},x)))}
 function relojHTML(){const pct=tmr.total?Math.max(0,tmr.left/tmr.total):0;const m=Math.floor(tmr.left/60),s=tmr.left%60;
- return topbar('Reloj para esperar')+`<div class="fd tap" id="sayWait" title="Tocar para escuchar"><b>Ahora</b><img src="${PICTOS.esperar}" alt=""><b>espero</b><span class="arrow">➜</span><b>Después</b><img src="${src(tmr.next)}" alt="" id="nxImg"><b>${esc(rewardName(tmr.next))}</b><span class="spk">🔊</span></div>
+ return topbar('Reloj para esperar')+`<div class="fd tap" id="sayWait" title="Tocar para escuchar"><b>Ahora</b><img src="${PICTOS.esperar}" alt=""><b>espero</b><span class="arrow">➜</span><b>Después</b><img src="${src(tmr.next)}" alt="" id="nxImg"><b>${esc(nxName())}</b><span class="spk">🔊</span></div>
  <div class="timerw"><div class="pie" id="pie" style="--p:${pct*100}"><div class="pin">${tmr.run||tmr.left?`${m}:${String(s).padStart(2,'0')}`:'⏳'}</div></div>
  <div class="tside"><p class="hint">¿Cuánto tiempo?</p><div class="row">${[1,2,3,5,10].map(n=>`<button class="btn big2 ${tmr.total===n*60?'main':''}" data-min="${n}">${n} min</button>`).join('')}</div>
- <p class="hint" style="margin-top:14px">¿Qué viene después?</p><div class="nexts">${NEXTS.map(k=>`<button class="nx ${tmr.next==='p:'+k?'sel':''}" data-nx="${k}"><img src="${PICTOS[k]}" alt=""></button>`).join('')}</div>
+ <p class="hint" style="margin-top:14px">¿Qué viene después?</p><div class="nexts">${rewardsList().map((r,i)=>`<button class="nx ${tmr.next===r.pic?'sel':''}" data-nx="${i}" title="${esc(rwName(r))}"><img src="${src(r.pic)}" alt=""><small>${esc(rwName(r))}</small></button>`).join('')}</div>
  <div class="row" style="margin-top:14px"><button class="listo" id="tgo">${tmr.run?'⏸ Pausa':'▶ Empezar'}</button><button class="btn" id="treset">↺</button></div></div></div>`}
+function rwName(r){return r.label||rewardName(r.pic)}
+function nxName(){const r=rewardsList().find(x=>x.pic===tmr.next);return r?rwName(r):rewardName(tmr.next)}
 function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)();[0,.35,.7].forEach(t=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=660;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.25,a.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+t+.3);o.start(a.currentTime+t);o.stop(a.currentTime+t+.3)})}catch(e){}}
 function tick(){if(!tmr.run)return;tmr.left--;if(tmr.left===Math.floor(tmr.total/2)&&tmr.total>=60)speak('Falta la mitad');if(tmr.left===10)speak('Falta poquito');
- if(tmr.left<=0){tmr.left=0;tmr.run=false;clearInterval(tmr.int);beep();setTimeout(()=>speak('¡Se terminó el tiempo! Ahora, '+rewardName(tmr.next)),900);if(screen==='reloj'){render();confetti()}return}
+ if(tmr.left<=0){tmr.left=0;tmr.run=false;clearInterval(tmr.int);beep();setTimeout(()=>speak('¡Se terminó el tiempo! Ahora, '+nxName()),900);if(screen==='reloj'){render();confetti()}return}
  if(screen==='reloj'){const pie=$('#pie');if(pie){pie.style.setProperty('--p',tmr.left/tmr.total*100);pie.querySelector('.pin').textContent=Math.floor(tmr.left/60)+':'+String(tmr.left%60).padStart(2,'0')}}}
 /* ---------- modo adulto ---------- */
 let pickCb=null;
-function pinHTML(){return `<div class="modal" id="pinm"><div class="box pin"><h2>Modo adulto</h2><p class="hint">Escribe el PIN</p><input id="pinI" type="password" inputmode="numeric" maxlength="6" autocomplete="off"><div class="row"><button class="btn" id="pinX">Cancelar</button><button class="btn main" id="pinOk">Entrar</button></div><p class="hint" id="pinE"></p></div></div>`}
-function askPin(){document.body.insertAdjacentHTML('beforeend',pinHTML());const i=$('#pinI');setTimeout(()=>i.focus(),50);
- const ok=()=>{if(i.value===D.settings.pin){$('#pinm').remove();adminOpen=true;screen='admin';render()}else{$('#pinE').textContent='PIN incorrecto';i.value=''}};
- $('#pinOk').onclick=ok;i.onkeydown=e=>{if(e.key==='Enter')ok()};$('#pinX').onclick=()=>$('#pinm').remove()}
+function askPin(){if($('#pinm'))return;let v='';document.body.insertAdjacentHTML('beforeend',`<div class="pov" id="pinm"><div class="pinbox"><h2>Modo adulto</h2><div id="pinv" class="pinv">····</div><div class="pinpad">${[1,2,3,4,5,6,7,8,9,'✕',0,'OK'].map(k=>`<button data-k="${k}">${k}</button>`).join('')}</div></div></div>`);
+ document.querySelectorAll('#pinm [data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(k==='✕'){$('#pinm').remove();return}if(k==='OK'){if(v===String(D.settings.pin)){$('#pinm').remove();openAdult()}else{v='';$('#pinv').textContent='✗'}return}if(v.length<6){v+=k;$('#pinv').textContent='•'.repeat(v.length)}})}
+function openAdult(){adminOpen=true;screen='admin';render()}
 function adminHTML(){return `<div class="top"><h1>Modo adulto</h1><button class="btn main" id="exitA">Salir del modo adulto</button></div>
- <div class="tabs">${[['rutinas','Rutinas'],['registro','Registro'],['ajustes','Ajustes'],['respaldo','Respaldo']].map(([k,l])=>`<button class="${adminTab===k?'sel':''}" data-tab="${k}">${l}</button>`).join('')}</div><div class="adm" id="abody"></div>`}
+ <div class="tabs">${[['rutinas','Rutinas'],['premios','Premios del reloj'],['registro','Registro'],['ajustes','Ajustes'],['respaldo','Respaldo']].map(([k,l])=>`<button class="${adminTab===k?'sel':''}" data-tab="${k}">${l}</button>`).join('')}</div><div class="adm" id="abody"></div>`}
 function aRutinas(B){const r=editId&&R(editId);
  if(!r){B.innerHTML=`<h2 style="margin-top:0">Rutinas</h2><p class="hint">Toca "Editar" para cambiar los pasos, poner fotos de su casa o elegir el premio. Las fotos reales de su baño, su cepillo o su ropa suelen funcionar mejor que los dibujos.</p>
   <div class="list">${D.routines.map((x,i)=>`<div class="item"><img src="${src(x.pic)}" alt=""><div class="grow"><b>${esc(x.title)}</b><div class="hint">${x.steps.length} pasos · premio: ${esc(rewardName(x.reward))}</div></div>
@@ -239,6 +249,16 @@ function pick(cb,photo=true){pickCb=cb;const keys=Object.keys(PICTOS).sort();
   L.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{$('#pkm').remove();pickCb('p:'+b.dataset.k)})};
  show('');$('#pkQ').oninput=e=>show(e.target.value);$('#pkX').onclick=()=>$('#pkm').remove();
  if(photo)$('#pkF').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();const u=URL.createObjectURL(f);im.onload=()=>{const m=480,k=Math.min(1,m/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);const id=uid();D.photos[id]=c.toDataURL('image/jpeg',.82);URL.revokeObjectURL(u);$('#pkm').remove();pickCb('f:'+id)};im.src=u}}
+function aPremios(B){const L=rewardsList();B.innerHTML=`<h2 style="margin-top:0">Premios del reloj para esperar</h2><p class="hint">Lo que viene <b>después</b> de esperar (reforzadores). Usa cosas que de verdad le gusten y que puedas dar en ese momento. Puedes poner una foto real (su squishy, su música, una comida). Cámbialos si pierden interés.</p>
+ <div class="list">${L.map((r,i)=>`<div class="item"><img src="${src(r.pic)}" alt="" data-rp="${i}"><div class="grow"><input type="text" value="${esc(rwName(r))}" data-rl="${i}"></div><button class="btn small" data-ru="${i}" ${i?'':'disabled'}>↑</button><button class="btn small danger" data-rx="${i}">✕</button></div>`).join('')}</div>
+ <div class="row" style="justify-content:flex-start;margin-top:12px"><button class="btn main" id="rAdd">+ Agregar premio</button><button class="btn" id="rReset">Volver a los premios de ejemplo</button></div>`;
+ const re=()=>aPremios(B);
+ B.querySelectorAll('[data-rl]').forEach(x=>x.onchange=()=>{L[+x.dataset.rl].label=x.value.trim();save()});
+ B.querySelectorAll('[data-rp]').forEach(x=>x.onclick=()=>pick(p=>{L[+x.dataset.rp].pic=p;save();re()}));
+ B.querySelectorAll('[data-ru]').forEach(x=>x.onclick=()=>{const i=+x.dataset.ru;[L[i-1],L[i]]=[L[i],L[i-1]];save();re()});
+ B.querySelectorAll('[data-rx]').forEach(x=>x.onclick=()=>{if(L.length<=1)return;L.splice(+x.dataset.rx,1);save();re()});
+ $('#rAdd').onclick=()=>pick(p=>{L.push({pic:p,label:''});save();re()});
+ $('#rReset').onclick=()=>{D.rewards=NEXTS0.map(x=>Object.assign({},x));save();re()}}
 function aRegistro(B){const runs=D.log.slice().reverse();
  if(!runs.length){B.innerHTML='<h2 style="margin-top:0">Registro</h2><p class="hint">Todavía no hay rutinas registradas. Cada vez que la persona termine una rutina con el registro activado, aquí aparece qué pasos hizo sola, con una señal o con ayuda.</p>';return}
  const by={};runs.forEach(x=>{(by[x.rid]=by[x.rid]||[]).push(x)});
@@ -269,20 +289,20 @@ function render(){const a=$('#app');
  else if(screen==='dia')a.innerHTML=diaHTML();
  else if(screen==='reloj')a.innerHTML=relojHTML();
  else if(screen==='tiempo')a.innerHTML=tiempoHTML();
- else if(screen==='admin'){a.innerHTML=adminHTML();const B=$('#abody');({rutinas:aRutinas,registro:aRegistro,ajustes:aAjustes,respaldo:aRespaldo})[adminTab](B);
+ else if(screen==='admin'){a.innerHTML=adminHTML();const B=$('#abody');({rutinas:aRutinas,premios:aPremios,registro:aRegistro,ajustes:aAjustes,respaldo:aRespaldo})[adminTab](B);
   a.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{adminTab=b.dataset.tab;editId=null;render()});$('#exitA').onclick=()=>{adminOpen=false;screen='home';render()}}
  a.insertAdjacentHTML('beforeend','<div class="foot">Pictogramas: Sergio Palao. Origen: ARASAAC (Gobierno de Aragón). Licencia CC BY-NC-SA.</div>');
  a.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.say)speak(b.dataset.say);if(screen==='step'&&cur.run&&cur.run.steps.some(s=>s.help))storeRun();cur.run=null;screen=b.dataset.go;render()});
  const f=$('#fsb');if(f)f.onclick=fs;
  const g=$('#gear');if(g){let taps=0,tt=null,lp=null;g.onclick=()=>{taps++;clearTimeout(tt);tt=setTimeout(()=>taps=0,2000);if(taps>=3){taps=0;askPin()}};
   g.onpointerdown=()=>{lp=setTimeout(askPin,1200)};g.onpointerup=()=>clearTimeout(lp)}
- if(screen==='dia'){const np=nowPart();const say=()=>speak('Ahora es '+{manana:'de mañana',tarde:'de tarde',noche:'de noche'}[np]);setTimeout(say,300);$('#sayNow').onclick=say;
+ if(screen==='dia'){const np=nowPart();const say=()=>speak('Ahora es '+P4[nowPart4()][0]);setTimeout(say,300);$('#sayNow').onclick=say;
   a.querySelectorAll('[data-part]').forEach(b=>b.onclick=()=>speak(PARTS_DAY.find(x=>x[0]===b.dataset.part)[1]));
   a.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const r=R(b.dataset.r);if(!r.steps.length)return;speak(r.title);setTimeout(()=>startRoutine(r.id),900)})}
- if(screen==='tiempo'){setTimeout(()=>speak(tiempoTxt('hoy')),300);$('#sayHoy').onclick=()=>speak(tiempoTxt('hoy'));a.querySelectorAll('[data-tt]').forEach(b=>b.onclick=()=>speak(tiempoTxt(b.dataset.tt)));a.querySelectorAll('[data-wd]').forEach(b=>b.onclick=()=>speak(b.dataset.wd))}
- if(screen==='reloj'){$('#sayWait').onclick=()=>speak('Ahora espero. Después, '+rewardName(tmr.next)+'.');a.querySelectorAll('[data-min]').forEach(b=>b.onclick=()=>{clearInterval(tmr.int);tmr.run=false;tmr.total=+b.dataset.min*60;tmr.left=tmr.total;speak(b.dataset.min+(b.dataset.min==='1'?' minuto':' minutos'));render()});
-  a.querySelectorAll('[data-nx]').forEach(b=>b.onclick=()=>{tmr.next='p:'+b.dataset.nx;speak('Después, '+rewardName(tmr.next));render()});
-  $('#tgo').onclick=()=>{if(!tmr.left)tmr.left=tmr.total;tmr.run=!tmr.run;clearInterval(tmr.int);if(tmr.run){speak('Ahora esperamos. Después, '+rewardName(tmr.next));tmr.int=setInterval(tick,1000)}render()};
+ if(screen==='tiempo'){setTimeout(()=>speak(tiempoTxt('hoy')),300);$('#sayHoy').onclick=()=>speak(tiempoTxt('hoy'));$('#sayPart').onclick=()=>speak('Ahora es '+P4[nowPart4()][0]+'.');a.querySelectorAll('[data-tt]').forEach(b=>b.onclick=()=>speak(tiempoTxt(b.dataset.tt)));a.querySelectorAll('[data-wd]').forEach(b=>b.onclick=()=>speak(b.dataset.wd))}
+ if(screen==='reloj'){$('#sayWait').onclick=()=>speak('Ahora espero. Después, '+nxName()+'.');a.querySelectorAll('[data-min]').forEach(b=>b.onclick=()=>{clearInterval(tmr.int);tmr.run=false;tmr.total=+b.dataset.min*60;tmr.left=tmr.total;speak(b.dataset.min+(b.dataset.min==='1'?' minuto':' minutos'));render()});
+  a.querySelectorAll('[data-nx]').forEach(b=>b.onclick=()=>{const r=rewardsList()[+b.dataset.nx];tmr.next=r.pic;tmr.nextLabel=rwName(r);speak('Después, '+tmr.nextLabel);render()});
+  $('#tgo').onclick=()=>{if(!tmr.left)tmr.left=tmr.total;tmr.run=!tmr.run;clearInterval(tmr.int);if(tmr.run){speak('Ahora esperamos. Después, '+nxName());tmr.int=setInterval(tick,1000)}render()};
   $('#treset').onclick=()=>{clearInterval(tmr.int);tmr.run=false;tmr.left=0;render()}}
  if(screen==='home')a.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const r=R(b.dataset.r);if(!r.steps.length)return;speak(r.title);setTimeout(()=>startRoutine(r.id),900)});
  if(screen==='step'){const fdb=$('#sayFD');if(fdb){const r0=R(cur.rid);fdb.onclick=()=>speak('Primero, '+lower(r0.title)+'. Después, '+rewardName(r0.reward)+'.')}const l=$('#listo');if(l)l.onclick=()=>{if(D.settings.record){cur.ask=true;speak('¡Bien!');render()}else{speak('¡Bien!');setTimeout(()=>finishStep(null),500)}};
