@@ -96,6 +96,9 @@ table{border-collapse:collapse;width:100%;font-size:.95rem}th,td{border-bottom:1
 .pinpad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
 .pinpad button{border:0;background:var(--bg);border-radius:12px;padding:16px;font-size:1.4rem;font-weight:700;cursor:pointer;font-family:inherit;color:var(--ink)}
 .nx small{display:block;font-size:.72rem;font-weight:700;max-width:66px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.pnow{cursor:pointer}.pnow em{font-size:.85rem;font-weight:400;font-style:normal;opacity:.9}
+.dclock{border:0;cursor:pointer;background:#111;color:#fff;border-radius:14px;padding:6px 14px;display:inline-flex;align-items:baseline;gap:6px;font-family:inherit;box-shadow:inset 0 0 0 4px var(--dc)}
+.dclock .dt{font-size:1.6rem;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.04em}.dclock .ds{font-size:.9rem}
+.dclock.big{flex-direction:column;align-items:center;justify-content:center;padding:18px 28px;border-radius:22px;min-width:240px}.dclock.big .dt{font-size:4rem}.dclock.big .ds{font-size:1.3rem}.dclock.big em{font-size:.9rem;font-style:normal;opacity:.85;margin-top:6px}
 .msg{text-align:center;font-size:1.3rem;margin-top:40px;color:var(--muted)}
 </style></head><body><main id="app"><div style="max-width:640px;margin:40px auto;padding:20px;font:20px/1.4 sans-serif;text-align:center;background:#fff;border-radius:16px;border:3px solid #E5B42A"><b>Cargando…</b><br><br>Si este mensaje no cambia en unos segundos, el archivo se abrió con un visor que no ejecuta la aplicación.<br><br><b>Ábrelo con Samsung Internet o con Chrome:</b> en Mis archivos, mantén presionado el archivo → ⋮ → <b>Abrir con</b> → Samsung Internet.</div></main><canvas id="confetti"></canvas>
 <script>
@@ -129,6 +132,15 @@ function NEWR(){return[
 const WHEN0={'Lavarme los dientes':['manana','noche'],'Lavarme las manos':['manana','tarde','noche'],'Ir al baño':['manana','tarde','noche'],'Vestirme':['manana'],'Ducharme':['manana'],'Guardar mis juguetes':['tarde'],'Hacer mi cama':['manana']};
 function migrate(){if((D.version||1)<2){D.routines.forEach(r=>{if(!r.when)r.when=WHEN0[r.title]||[]});const have=new Set(D.routines.map(r=>r.title));NEWR().forEach(r=>{if(!have.has(r.title))D.routines.push(r)});D.version=2;save()}}
 const PARTS_DAY=[['manana','En la mañana','manana_parte_del_dia','#F7CB2D'],['tarde','En la tarde','tarde','#F08A24'],['noche','En la noche','noche','#2F4A8A']];
+const NUMS=['cero','una','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce'];
+function horaTxt(d){d=d||new Date();let h=d.getHours(),m=d.getMinutes();const h12=h%12||12;
+ const parte=h<5?'de la madrugada':h<12?'de la mañana':h<19?'de la tarde':'de la noche';
+ let min='';if(m===0)min=' en punto';else if(m===15)min=' y cuarto';else if(m===30)min=' y media';else min=' y '+m;
+ return (h12===1?'Es la una':'Son las '+h12)+min+' '+parte+'.'}
+function clockHTML(big){const d=new Date();const h=d.getHours(),hh=h%12||12,mm=String(d.getMinutes()).padStart(2,'0');const c=P4[nowPart4()][2];
+ return `<button class="dclock${big?' big':''}" id="dclock" style="--dc:${c}" title="Tocar para escuchar la hora"><span class="dt">${hh}:${mm}</span><span class="ds">${h<12?'a. m.':'p. m.'}</span>${big?'<em>🔊 tocar para escuchar la hora</em>':''}</button>`}
+function tickClock(){const el=$('#dclock');if(!el)return;const d=new Date(),h=d.getHours();el.querySelector('.dt').textContent=(h%12||12)+':'+String(d.getMinutes()).padStart(2,'0');el.querySelector('.ds').textContent=h<12?'a. m.':'p. m.';el.style.setProperty('--dc',P4[nowPart4()][2])}
+setInterval(tickClock,1000*5);
 function nowPart4(){const h=new Date().getHours();return h<5?'madrugada':h<12?'manana':h<19?'tarde':'noche'}
 const P4={madrugada:['de madrugada','noche','#1B2A4A'],manana:['de día, en la mañana','manana_parte_del_dia','#F7CB2D'],tarde:['de tarde','tarde','#F08A24'],noche:['de noche','noche','#2F4A8A']};
 function nowPart(){const h=new Date().getHours();return h<5?'noche':h<12?'manana':h<19?'tarde':'noche'}
@@ -152,7 +164,7 @@ const R=id=>D.routines.find(r=>r.id===id);
 const lower=s=>s.charAt(0).toLowerCase()+s.slice(1);
 const rewardName=p=>{const k=(p||'').slice(2);return({musica:'música',squishy:'squishy',pintar:'pintar',lego:'LEGO',tablet:'tablet',jugar:'jugar',television:'televisión',galleta:'galleta',abrazar:'un abrazo',bailar:'bailar',parque:'el parque',pasear:'pasear',cantar:'cantar',slime:'slime',leer:'leer',merienda:'merienda',e_pelota:'pelota',e_buenas_noches:'dormir',esperar:'esperar'}[k])||k.replace(/^e_/,'').replace(/_/g,' ')};
 /* ---------- pantallas principales ---------- */
-function topbar(t){return `<div class="top">${screen!=='home'?'<button class="btn" data-go="home">🏠 Inicio</button>':''}<h1>${t}</h1><button class="btn small" id="fsb">Pantalla completa</button><button class="gear" id="gear" title="Modo adulto">⚙</button></div>`}
+function topbar(t){return `<div class="top">${screen!=='home'?'<button class="btn" data-go="home">🏠 Inicio</button>':''}<h1>${t}</h1>${screen!=='tiempo'?clockHTML(false):''}<button class="btn small" id="fsb">Pantalla completa</button><button class="gear" id="gear" title="Modo adulto">⚙</button></div>`}
 function homeHTML(){return topbar('Mis pasos')+`<div class="tiles special"><button class="tile sp" data-go="tiempo" data-say="¿Qué día es hoy?"><img src="${PICTOS.calendario}" alt="">¿Qué día es hoy?<small>hoy · ayer · mañana</small></button><button class="tile sp" data-go="dia" data-say="Mi día"><img src="${PICTOS.manana_parte_del_dia}" alt="">☀️ Mi día<small>mañana · tarde · noche</small></button><button class="tile sp" data-go="reloj" data-say="Reloj para esperar"><img src="${PICTOS.reloj}" alt="">⏳ Reloj para esperar<small>ahora · después</small></button></div><h2 class="sec">Mis rutinas</h2><div class="tiles">${D.routines.map(r=>`<button class="tile" data-r="${r.id}"><img src="${src(r.pic)}" alt="">${esc(r.title)}<small>${r.steps.length} pasos</small></button>`).join('')}</div>`}
 function stepHTML(){const r=R(cur.rid),s=r.steps[cur.i];
  return topbar(esc(r.title))+`<div class="fd tap" id="sayFD"><b>Primero</b><img src="${src(r.pic)}" alt=""><b>${esc(lower(r.title))}</b><span class="arrow">➜</span><b>Después</b><img src="${src(r.reward)}" alt=""><b>${esc(rewardName(r.reward))}</b></div>
@@ -181,7 +193,7 @@ function tiempoTxt(w){const h=dayOff(0),np=nowPart();if(w==='ayer')return 'Ayer 
  return 'Hoy es '+fechaTxt(h)+' de '+h.getFullYear()+'. Ahora es '+P4[nowPart4()][0]+'.'}
 function tiempoHTML(){const h=dayOff(0),np=nowPart();const mon=dayOff(-((h.getDay()+6)%7));
  const wk=Array.from({length:7},(_,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);return d});
- return topbar('¿Qué día es hoy?')+`<div class="hoyc"><div class="hoyday" id="sayHoy"><small>Hoy es</small><b>${DIAS[h.getDay()]}</b><span>${h.getDate()} de ${MESES[h.getMonth()]} de ${h.getFullYear()}</span><em>🔊 tocar para escuchar</em></div>
+ return topbar('¿Qué día es hoy?')+`<div class="hoyc">${clockHTML(true)}<div class="hoyday" id="sayHoy"><small>Hoy es</small><b>${DIAS[h.getDay()]}</b><span>${h.getDate()} de ${MESES[h.getMonth()]} de ${h.getFullYear()}</span><em>🔊 tocar para escuchar</em></div>
  <div class="pnow" id="sayPart" style="--dc:${P4[nowPart4()][2]}"><img src="${PICTOS[P4[nowPart4()][1]]}" alt="">Ahora es ${P4[nowPart4()][0]}<em>🔊 tocar</em></div></div>
  <div class="week">${wk.map(d=>{const t=d.toDateString()===h.toDateString(),y=d.toDateString()===dayOff(-1).toDateString(),m=d.toDateString()===dayOff(1).toDateString();return `<button class="wd ${t?'today':''} ${d<h&&!t?'past':''}" data-wd="${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}${t?', hoy':y?', ayer':m?', mañana':''}"><small>${t?'HOY':y?'ayer':m?'mañana':''}</small><b>${DIAS[d.getDay()].slice(0,3)}</b><span>${d.getDate()}</span></button>`}).join('')}</div>
  <div class="row" style="margin-top:16px"><button class="btn big2" data-tt="ayer">⏪ Ayer</button><button class="btn big2 main" data-tt="hoy">⭐ Hoy</button><button class="btn big2" data-tt="manana">⏩ Mañana</button></div>`}
@@ -294,6 +306,7 @@ function render(){const a=$('#app');
  a.insertAdjacentHTML('beforeend','<div class="foot">Pictogramas: Sergio Palao. Origen: ARASAAC (Gobierno de Aragón). Licencia CC BY-NC-SA.</div>');
  a.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.say)speak(b.dataset.say);if(screen==='step'&&cur.run&&cur.run.steps.some(s=>s.help))storeRun();cur.run=null;screen=b.dataset.go;render()});
  const f=$('#fsb');if(f)f.onclick=fs;
+ const dc=$('#dclock');if(dc)dc.onclick=()=>speak(horaTxt());
  const g=$('#gear');if(g){let taps=0,tt=null,lp=null;g.onclick=()=>{taps++;clearTimeout(tt);tt=setTimeout(()=>taps=0,2000);if(taps>=3){taps=0;askPin()}};
   g.onpointerdown=()=>{lp=setTimeout(askPin,1200)};g.onpointerup=()=>clearTimeout(lp)}
  if(screen==='dia'){const np=nowPart();const say=()=>speak('Ahora es '+P4[nowPart4()][0]);setTimeout(say,300);$('#sayNow').onclick=say;
