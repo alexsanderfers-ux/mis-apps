@@ -272,8 +272,12 @@ function AGENDA0(){return{title:'Sesión 4 · sábado 5 de diciembre',steps:['pi
 function agNow(){const a=D.agenda;if(!a)return -1;return a.steps.findIndex(k=>!a.done.includes(k))}
 function agStrip(){const a=D.agenda;if(!a||!a.steps.length)return'';const n=agNow();const cur=n>=0?ACT(a.steps[n]):null,nx=n>=0&&n+1<a.steps.length?ACT(a.steps[n+1]):null;
  return `<button class="agbar" data-go="hoy" data-say="Hoy"><span class="agt">Hoy</span>${cur?`<span class="agc"><img src="${src(cur[0])}" alt=""><span><small>Ahora</small><b>${esc(cur[1])}</b></span></span>`:'<span class="agc"><b>¡Terminamos todo!</b></span>'}${nx?`<span class="agn"><img src="${src(nx[0])}" alt=""><span><small>Después</small>${esc(nx[1])}</span></span>`:''}</button>`}
+function planText(){const a=D.agenda;if(!a||!a.steps.length)return 'Hoy no hay nada planificado.';const L=a.steps.map(k=>ACT(k)[1].toLowerCase());const done=a.steps.filter(k=>a.done.includes(k)).map(k=>ACT(k)[1].toLowerCase());const left=a.steps.filter(k=>!a.done.includes(k)).map(k=>ACT(k)[1].toLowerCase());
+ const seq=arr=>arr.map((x,i)=>i===0?'primero, '+x:(i===arr.length-1&&arr.length>1?'y al final, '+x:'después, '+x)).join(', ');
+ if(!done.length)return 'Hoy vamos a hacer: '+seq(L)+'.';if(!left.length)return '¡Terminamos todo lo de hoy! Hicimos: '+done.join(', ')+'.';
+ return 'Ya hicimos: '+done.join(', ')+'. Ahora: '+left[0]+'.'+(left.length>1?' Después: '+left.slice(1).join(', ')+'.':'')}
 function hoyHTML(){const a=D.agenda;const n=agNow();return `<p class="hint" style="margin:0 0 10px">${esc(a.title||'')}</p><div class="agrid">${a.steps.map((k,i)=>{const x=ACT(k);const dn=a.done.includes(k);return `<button class="agstep${dn?' done':''}${i===n?' now':''}" data-ag="${k}"><span class="agnum">${i+1}</span><img src="${src(x[0])}" alt="" ${isPhoto(x[0])?'style="object-fit:cover"':''}><b>${esc(x[1])}</b></button>`}).join('')}</div>
- <div style="display:flex;gap:10px;justify-content:center;margin-top:16px"><button class="big ghost" id="agUndo">↶ Deshacer último</button></div>`}
+ <div style="display:flex;gap:10px;justify-content:center;margin-top:16px"><button class="big" id="agSay">🔊 Escuchar el plan de hoy</button><button class="big ghost" id="agUndo">↶ Deshacer último</button></div>`}
 function homeHTML(){const T=[['hablar','hablar','Armar frases'],['cuerpo','me_duele','Mi cuerpo'],['siento','tranquila','¿Cómo me siento?'],['historias','leer','Mis historias'],['semana','calendario','Mi semana'],['lego','lego','LEGO']];
  return agStrip()+`<div class="tiles">${T.map(([g,p,l])=>`<button class="tile${g==='hablar'?' hwide':''}" data-go="${g}" data-say="${l}"><img src="${PICTOS[p]}" alt=""><b>${l}</b>${g==='hablar'?'<span class="hsub">Toca las tarjetas, arma tu frase y toca <em>Decir</em></span>':''}</button>`).join('')}</div>`}
 /* hablar */
@@ -430,7 +434,7 @@ function bind(){
  if(screen==='historias')document.querySelectorAll('[data-story]').forEach(b=>b.onclick=()=>{speak(b.dataset.say);logUse('[historia] '+b.dataset.say);go('leer',{id:b.dataset.story,i:0})});
  if(screen==='leer'){const s=storyById(state.id);const read=()=>{if(screen!=='leer')return;const pg=storyById(state.id).pages[state.i];if(pg)speak(fill(pg.text))};setTimeout(read,250);
   $('#prevP').onclick=()=>{if(state.i>0){state.i--;render()}};$('#nextP').onclick=()=>{if(state.i<s.pages.length-1){state.i++;render()}else go('historias')};$('#readP').onclick=read}
- if(screen==='hoy'){document.querySelectorAll('[data-ag]').forEach(b=>b.onclick=()=>{const k=b.dataset.ag,x=ACT(k);if(!D.agenda.done.includes(k))D.agenda.done.push(k);save();logUse('[agenda] '+x[1]);speak(x[1]);if(x[2])go(x[2],Object.assign({},x[3]||{}));else render()});const u=$('#agUndo');if(u)u.onclick=()=>{D.agenda.done.pop();save();render()}}
+ if(screen==='hoy'){document.querySelectorAll('[data-ag]').forEach(b=>b.onclick=()=>{const k=b.dataset.ag,x=ACT(k);if(!D.agenda.done.includes(k))D.agenda.done.push(k);save();logUse('[agenda] '+x[1]);speak(x[1]);if(x[2])go(x[2],Object.assign({},x[3]||{}));else render()});const u=$('#agUndo');if(u)u.onclick=()=>{D.agenda.done.pop();save();render()};const sy=$('#agSay');if(sy)sy.onclick=()=>{speak(planText());logUse('[agenda] escuchó el plan')}}
  if(screen==='lego')document.querySelectorAll('[data-lsay]').forEach(b=>b.onclick=()=>{speak(b.dataset.lsay);logUse('[LEGO] '+b.dataset.lsay)});
  if(screen==='semana')document.querySelectorAll('[data-diary]').forEach(b=>b.onclick=()=>{const e=D.diary.find(x=>x.id===b.dataset.diary);speak(e.text.replace('(ejemplo)',''))});
 }
